@@ -8,6 +8,7 @@ Usage:
   zj-worktree --branch <branch> --tab <name> --resume
   zj-worktree --pr <number> --tab <name> [--prompt <text>]
   zj-worktree --dir <path> --tab <name> [--prompt <text>]
+  zj-worktree --auto-name [--prompt <text>]
 
 Create a new zellij tab with Claude running in a git worktree.
 
@@ -15,12 +16,32 @@ Options:
   --branch <branch>  Create a new worktree for this branch (via wt switch --create)
   --pr <number>      Check out a PR's branch with remote tracking (via wt switch pr:<N>)
   --dir <path>       Use an existing worktree directory
-  --tab <name>       Name for the new zellij tab (required)
+  --tab <name>       Name for the new zellij tab (required, unless --auto-name)
   --prompt <text>    Initial prompt to send to Claude
   --resume           Resume the most recent Claude conversation in the worktree
+  --auto-name        Auto-generate branch and tab as <github-user>/<city>
   -h, --help         Show this help
 USAGE
 }
+
+# Cities used by --auto-name, in the spirit of conductor.build
+_AUTO_NAME_CITIES=(
+    paris london oslo berlin athens lisbon istanbul stockholm helsinki
+    vienna prague warsaw budapest barcelona madrid rome milan venice
+    naples florence lyon bruges amsterdam zurich geneva brussels
+    dublin edinburgh glasgow reykjavik tallinn riga vilnius kyiv
+    tbilisi yerevan sarajevo zagreb bratislava chisinau baku
+    cairo nairobi lagos accra dakar tunis algiers khartoum
+    lusaka harare maputo casablanca kampala kigali addis
+    tokyo seoul beijing shanghai taipei osaka singapore bangkok
+    jakarta karachi lahore dhaka colombo kathmandu kabul tashkent
+    ulaanbaatar guangzhou chengdu wuhan nanjing hangzhou manila
+    hanoi yangon tehran baghdad beirut amman riyadh muscat doha
+    lima quito bogota caracas santiago montevideo asuncion cusco
+    valparaiso cordoba mendoza salta recife fortaleza manaus
+    brasilia salvador curitiba montreal vancouver toronto ottawa
+    sydney melbourne brisbane perth auckland wellington christchurch
+)
 
 branch=""
 pr=""
@@ -28,19 +49,28 @@ dir=""
 tab_name=""
 prompt=""
 resume=false
+auto_name=false
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --branch) branch="$2"; shift 2 ;;
-        --pr)     pr="$2"; shift 2 ;;
-        --dir)    dir="$2"; shift 2 ;;
-        --tab)    tab_name="$2"; shift 2 ;;
-        --prompt) prompt="$2"; shift 2 ;;
-        --resume) resume=true; shift ;;
-        -h|--help) usage; exit 0 ;;
+        --branch)    branch="$2"; shift 2 ;;
+        --pr)        pr="$2"; shift 2 ;;
+        --dir)       dir="$2"; shift 2 ;;
+        --tab)       tab_name="$2"; shift 2 ;;
+        --prompt)    prompt="$2"; shift 2 ;;
+        --resume)    resume=true; shift ;;
+        --auto-name) auto_name=true; shift ;;
+        -h|--help)   usage; exit 0 ;;
         *) echo "Error: unknown option: $1" >&2; usage >&2; exit 1 ;;
     esac
 done
+
+if [[ "$auto_name" == true ]]; then
+    city="${_AUTO_NAME_CITIES[$RANDOM % ${#_AUTO_NAME_CITIES[@]}]}"
+    gh_user=$(gh api user --jq .login 2>/dev/null || git config user.name | tr '[:upper:]' '[:lower:]' | tr ' ' '-')
+    branch="${gh_user}/${city}"
+    tab_name="${city}"
+fi
 
 # --- Validation ---
 
