@@ -26,21 +26,65 @@ USAGE
 
 # Cities used by --auto-name, in the spirit of conductor.build
 _AUTO_NAME_CITIES=(
+    # Europe
     paris london oslo berlin athens lisbon istanbul stockholm helsinki
     vienna prague warsaw budapest barcelona madrid rome milan venice
     naples florence lyon bruges amsterdam zurich geneva brussels
     dublin edinburgh glasgow reykjavik tallinn riga vilnius kyiv
-    tbilisi yerevan sarajevo zagreb bratislava chisinau baku
-    cairo nairobi lagos accra dakar tunis algiers khartoum
-    lusaka harare maputo casablanca kampala kigali addis
+    tbilisi yerevan sarajevo zagreb bratislava chisinau baku minsk
+    belgrade skopje tirana sofia bucharest nicosia valletta luxembourg
+    monaco moscow kazan sochi irkutsk samara volgograd odesa kharkiv
+    lviv bern basel lausanne innsbruck salzburg graz cologne hamburg
+    munich frankfurt stuttgart nuremberg hannover bremen dresden
+    leipzig aachen kiel erfurt rostock potsdam malmo gothenburg
+    trondheim bergen stavanger tromso turku tampere oulu krakow
+    lodz gdansk wroclaw poznan lublin katowice torun brno ostrava
+    plzen kosice kaunas daugavpils tartu narva
+    # Africa
+    cairo nairobi lagos accra dakar tunis algiers khartoum lusaka
+    harare maputo casablanca kampala kigali abidjan bamako conakry
+    freetown monrovia abuja ibadan kano pretoria johannesburg durban
+    windhoek gaborone lilongwe mombasa arusha zanzibar libreville
+    kinshasa brazzaville lubumbashi bangui yaounde douala lome
+    cotonou kumasi antananarivo blantyre ndola bulawayo beira
+    nampula entebbe jinja kisumu nakuru eldoret mogadishu hargeisa
+    djibouti asmara nouakchott niamey ndjamena ouagadougou
+    # Asia
     tokyo seoul beijing shanghai taipei osaka singapore bangkok
     jakarta karachi lahore dhaka colombo kathmandu kabul tashkent
     ulaanbaatar guangzhou chengdu wuhan nanjing hangzhou manila
     hanoi yangon tehran baghdad beirut amman riyadh muscat doha
+    manama ankara izmir bursa adana gaziantep konya antalya
+    islamabad rawalpindi faisalabad multan quetta peshawar chittagong
+    delhi mumbai kolkata chennai bangalore ahmedabad pune surat
+    jaipur lucknow kanpur nagpur indore bhopal patna vadodara
+    ludhiana agra nashik varanasi srinagar amritsar chandigarh
+    kochi visakhapatnam madurai bhubaneswar guwahati kandy jaffna
+    galle pokhara lalitpur herat kandahar samarkand bukhara
+    namangan andijan bishkek almaty shymkent dushanbe ashgabat
+    ganja gyumri kutaisi batumi
+    # Americas
     lima quito bogota caracas santiago montevideo asuncion cusco
-    valparaiso cordoba mendoza salta recife fortaleza manaus
-    brasilia salvador curitiba montreal vancouver toronto ottawa
+    valparaiso cordoba mendoza salta recife fortaleza manaus brasilia
+    salvador curitiba montreal vancouver toronto ottawa calgary
+    edmonton winnipeg halifax victoria quebec saskatoon honolulu
+    chicago houston phoenix dallas detroit boston seattle denver
+    nashville portland memphis louisville baltimore milwaukee
+    albuquerque tucson fresno sacramento omaha raleigh cleveland
+    minneapolis tulsa tampa anaheim riverside lexington anchorage
+    stockton toledo cincinnati greensboro pittsburgh newark henderson
+    lincoln buffalo orlando chandler laredo norfolk madison durham
+    lubbock garland scottsdale reno boise richmond spokane
+    acapulco guadalajara monterrey puebla tijuana merida chihuahua
+    cancun veracruz oaxaca culiacan hermosillo torreon leon morelia
+    saltillo mexicali mazatlan medellin barranquilla cartagena
+    bucaramanga maracaibo valencia barquisimeto maracay arequipa
+    trujillo chiclayo guayaquil cuenca goiania maceio teresina
+    natal aracaju macapa paramaribo bridgetown kingston havana
+    nassau tegucigalpa managua panama
+    # Oceania
     sydney melbourne brisbane perth auckland wellington christchurch
+    hobart darwin canberra suva apia papeete noumea honiara
 )
 
 branch=""
@@ -68,8 +112,19 @@ done
 if [[ "$auto_name" == true ]]; then
     city="${_AUTO_NAME_CITIES[$RANDOM % ${#_AUTO_NAME_CITIES[@]}]}"
     gh_user=$(gh api user --jq .login 2>/dev/null || git config user.name | tr '[:upper:]' '[:lower:]' | tr ' ' '-')
-    branch="${gh_user}/${city}"
-    tab_name="${city}"
+
+    # If the chosen city already exists as a branch, append -v1, -v2, etc.
+    candidate="$city"
+    if git branch -a 2>/dev/null | grep -qE "(^|[[:space:]]remotes/[^/]+/)${gh_user}/${candidate}$"; then
+        v=1
+        while git branch -a 2>/dev/null | grep -qE "(^|[[:space:]]remotes/[^/]+/)${gh_user}/${candidate}-v${v}$"; do
+            (( v++ ))
+        done
+        candidate="${city}-v${v}"
+    fi
+
+    branch="${gh_user}/${candidate}"
+    tab_name="${candidate}"
 fi
 
 # --- Validation ---
